@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tone Audit — Brand Voice Analyzer</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=DM+Mono:wght@300;400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --ink: #0e0e0e; --paper: #f5f2ec; --accent: #c8392b; --muted: #8a8478; --rule: #d4cfc5; --card: #ffffff; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--paper); color: var(--ink); font-family: 'DM Sans', sans-serif; font-weight: 300; min-height: 100vh; }
+
+  header { border-bottom: 1px solid var(--rule); padding: 0 48px; display: flex; align-items: center; justify-content: space-between; height: 64px; background: var(--paper); position: sticky; top: 0; z-index: 10; }
+  .logo { font-family: 'Playfair Display', serif; font-size: 18px; letter-spacing: 0.02em; }
+  .logo span { color: var(--accent); }
+  .tagline { font-family: 'DM Mono', monospace; font-size: 10px; color: var(--muted); letter-spacing: 0.12em; text-transform: uppercase; }
+
+  main { max-width: 860px; margin: 0 auto; padding: 56px 24px 100px; }
+  .hero { margin-bottom: 48px; }
+  .hero h1 { font-family: 'Playfair Display', serif; font-size: clamp(32px, 5vw, 52px); font-weight: 700; line-height: 1.1; letter-spacing: -0.02em; margin-bottom: 14px; }
+  .hero h1 em { font-style: italic; color: var(--accent); }
+  .hero p { color: var(--muted); font-size: 14px; line-height: 1.7; max-width: 500px; }
+
+  .input-section { background: var(--card); border: 1px solid var(--rule); padding: 36px 40px; margin-bottom: 24px; }
+  .section-label { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); margin-bottom: 18px; }
+  .hint { margin-bottom: 16px; padding: 10px 14px; background: #fdf8f0; border-left: 2px solid #e8c97a; font-size: 12px; color: #7a6a40; line-height: 1.5; font-family: 'DM Mono', monospace; }
+
+  .source-list { display: flex; flex-direction: column; gap: 14px; margin-bottom: 16px; }
+  .source-block { border: 1px solid var(--rule); background: var(--paper); }
+  .source-header { display: flex; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--rule); align-items: center; }
+  .source-header input { flex: 1; background: transparent; border: none; font-family: 'DM Mono', monospace; font-size: 11px; color: var(--muted); outline: none; }
+  .source-header input::placeholder { color: #bbb; }
+  .btn-remove { background: none; border: none; cursor: pointer; color: var(--muted); font-size: 18px; line-height: 1; padding: 0 4px; transition: color 0.15s; }
+  .btn-remove:hover { color: var(--accent); }
+  .source-block textarea { width: 100%; min-height: 100px; background: transparent; border: none; padding: 12px 14px; font-family: 'DM Sans', sans-serif; font-size: 13px; font-weight: 300; color: var(--ink); outline: none; resize: vertical; line-height: 1.6; }
+  .source-block textarea::placeholder { color: #bbb; font-style: italic; }
+
+  .btn-add { background: none; border: none; cursor: pointer; font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; padding: 0; display: flex; align-items: center; gap: 8px; transition: color 0.2s; }
+  .btn-add:hover { color: var(--ink); }
+  .btn-add::before { content: '+'; font-size: 16px; }
+
+  .divider { height: 1px; background: var(--rule); margin: 28px 0; }
+
+  .focus-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 14px; }
+  .focus-chip { border: 1px solid var(--rule); padding: 10px 12px; cursor: pointer; font-size: 12px; color: var(--muted); background: var(--paper); transition: all 0.15s; text-align: center; user-select: none; }
+  .focus-chip:hover { border-color: var(--ink); color: var(--ink); }
+  .focus-chip.active { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+
+  .error-msg { background: #fff5f5; border: 1px solid #fcc; padding: 14px 18px; font-size: 12px; color: var(--accent); font-family: 'DM Mono', monospace; display: none; margin-top: 12px; }
+  .error-msg.visible { display: block; }
+
+  .btn-analyze { width: 100%; background: var(--ink); color: var(--paper); border: none; padding: 18px 32px; font-family: 'Playfair Display', serif; font-size: 17px; font-style: italic; cursor: pointer; transition: background 0.2s; margin-top: 28px; }
+  .btn-analyze:hover { background: #222; }
+
+  .loader { display: none; text-align: center; padding: 80px 0; }
+  .loader.visible { display: block; }
+  .loader-line { width: 200px; height: 1px; background: var(--rule); margin: 0 auto 24px; position: relative; overflow: hidden; }
+  .loader-line::after { content: ''; position: absolute; left: -40%; top: 0; width: 40%; height: 100%; background: var(--accent); animation: slide 1.4s ease-in-out infinite; }
+  @keyframes slide { 0% { left: -40%; } 100% { left: 140%; } }
+  .loader p { font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+
+  .results { display: none; }
+  .results.visible { display: block; animation: fadeUp 0.5s ease forwards; }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+
+  .results-header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 28px; padding-bottom: 18px; border-bottom: 1px solid var(--rule); }
+  .results-header h2 { font-family: 'Playfair Display', serif; font-size: 26px; font-weight: 600; }
+  .btn-reset { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); background: none; border: none; cursor: pointer; transition: color 0.2s; }
+  .btn-reset:hover { color: var(--accent); }
+
+  .report-card { background: var(--card); border: 1px solid var(--rule); padding: 32px 40px; margin-bottom: 14px; font-size: 14px; line-height: 1.8; }
+  .report-card h3 { font-family: 'Playfair Display', serif; font-size: 19px; font-weight: 600; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--rule); }
+  .report-body { color: #2a2a2a; }
+
+  .score-section { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--rule); }
+  .score-label { display: flex; justify-content: space-between; font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+  .score-bar { height: 3px; background: var(--rule); }
+  .score-fill { height: 100%; transition: width 1.2s ease; }
+
+  footer { position: fixed; bottom: 0; left: 0; right: 0; height: 38px; background: var(--paper); border-top: 1px solid var(--rule); display: flex; align-items: center; justify-content: center; font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Tone<span>.</span>Audit</div>
+  <div class="tagline">Brand Voice Analyzer</div>
+</header>
+
+<main>
+  <div class="hero">
+    <h1>Analizza il <em>tono di voce</em><br>di un brand</h1>
+    <p>Incolla i testi delle pagine che vuoi analizzare. L'agente identifica il tono dominante, le caratteristiche linguistiche e le incoerenze.</p>
+  </div>
+
+  <div id="inputSection" class="input-section">
+    <div class="section-label">01 — Testi da analizzare</div>
+    <div class="hint">Apri la pagina del brand → seleziona tutto il testo (Ctrl+A / Cmd+A) → copialo → incollalo qui sotto.</div>
+
+    <div class="source-list" id="sourceList">
+      <div class="source-block">
+        <div class="source-header">
+          <input type="text" placeholder="Nome della fonte (es. Homepage, Chi siamo…)" />
+          <button class="btn-remove" onclick="removeSource(this)">×</button>
+        </div>
+        <textarea placeholder="Incolla qui il testo della pagina…"></textarea>
+      </div>
+      <div class="source-block">
+        <div class="source-header">
+          <input type="text" placeholder="Nome della fonte" />
+          <button class="btn-remove" onclick="removeSource(this)">×</button>
+        </div>
+        <textarea placeholder="Incolla qui il testo della pagina…"></textarea>
+      </div>
+    </div>
+
+    <button class="btn-add" onclick="addSource()">Aggiungi fonte</button>
+    <div class="divider"></div>
+
+    <div class="section-label">02 — Focus dell'analisi</div>
+    <div class="focus-grid">
+      <div class="focus-chip active" onclick="toggleFocus(this)">Registro linguistico</div>
+      <div class="focus-chip active" onclick="toggleFocus(this)">Struttura frasi</div>
+      <div class="focus-chip active" onclick="toggleFocus(this)">Lessico chiave</div>
+      <div class="focus-chip" onclick="toggleFocus(this)">Tono emotivo</div>
+      <div class="focus-chip" onclick="toggleFocus(this)">Coerenza tra pagine</div>
+      <div class="focus-chip" onclick="toggleFocus(this)">Call to action</div>
+    </div>
+
+    <div class="error-msg" id="errorMsg"></div>
+    <button class="btn-analyze" onclick="runAudit()">Avvia l'analisi →</button>
+  </div>
+
+  <div class="loader" id="loader">
+    <div class="loader-line"></div>
+    <p>Analisi del tono di voce in corso…</p>
+  </div>
+
+  <div class="results" id="results">
+    <div class="results-header">
+      <h2>Report del tono di voce</h2>
+      <button class="btn-reset" onclick="resetApp()">← Nuova analisi</button>
+    </div>
+    <div id="reportContent"></div>
+  </div>
+</main>
+
+<footer>Powered by Claude AI — uso professionale interno</footer>
+
+<script>
+  function addSource() {
+    const list = document.getElementById('sourceList');
+    const block = document.createElement('div');
+    block.className = 'source-block';
+    block.innerHTML = `<div class="source-header"><input type="text" placeholder="Nome della fonte" /><button class="btn-remove" onclick="removeSource(this)">×</button></div><textarea placeholder="Incolla qui il testo della pagina…"></textarea>`;
+    list.appendChild(block);
+  }
+
+  function removeSource(btn) {
+    if (document.querySelectorAll('.source-block').length > 1) btn.closest('.source-block').remove();
+  }
+
+  function toggleFocus(chip) { chip.classList.toggle('active'); }
+
+  function getSources() {
+    return [...document.querySelectorAll('.source-block')].map(b => ({
+      name: b.querySelector('input').value.trim() || 'Fonte senza nome',
+      text: b.querySelector('textarea').value.trim()
+    })).filter(s => s.text.length > 0);
+  }
+
+  function getActiveFocus() {
+    return [...document.querySelectorAll('.focus-chip.active')].map(c => c.textContent);
+  }
+
+  function showError(msg) { const e = document.getElementById('errorMsg'); e.textContent = msg; e.classList.add('visible'); }
+  function hideError() { document.getElementById('errorMsg').classList.remove('visible'); }
+
+  async function runAudit() {
+    hideError();
+    const sources = getSources();
+    const focus = getActiveFocus();
+    if (sources.length === 0) { showError('Incolla almeno un testo da analizzare.'); return; }
+    if (focus.length === 0) { showError('Seleziona almeno un criterio di analisi.'); return; }
+
+    document.getElementById('inputSection').style.display = 'none';
+    document.getElementById('loader').classList.add('visible');
+
+    try {
+      const res = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sources, focus })
+      });
+
+      const data = await res.json();
+      if (data.error) throw new Error(data.error);
+
+      const fullText = data.result;
+      const scoreMatch = fullText.match(/SCORE:(\d+)/);
+      const score = scoreMatch ? parseInt(scoreMatch[1]) : null;
+      const reportText = fullText.replace(/SCORE:\d+/g, '').trim();
+
+      renderReport(reportText, score, sources);
+    } catch(err) {
+      document.getElementById('loader').classList.remove('visible');
+      document.getElementById('inputSection').style.display = 'block';
+      showError('Errore: ' + (err.message || 'riprova.'));
+    }
+  }
+
+  function renderReport(text, score, sources) {
+    document.getElementById('loader').classList.remove('visible');
+    const container = document.getElementById('reportContent');
+    container.innerHTML = '';
+
+    const srcCard = document.createElement('div');
+    srcCard.className = 'report-card';
+    srcCard.innerHTML = `<h3>Fonti analizzate</h3><div class="report-body">${sources.map((s,i)=>`<strong>${i+1}. ${s.name}</strong> — ${s.text.length.toLocaleString()} caratteri`).join('<br>')}</div>`;
+    container.appendChild(srcCard);
+
+    const reportCard = document.createElement('div');
+    reportCard.className = 'report-card';
+    const formatted = text
+      .replace(/## (\d+\. .+)/g, '<h3>$1</h3>')
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\n/g, '<br>');
+
+    let scoreHtml = '';
+    if (score !== null) {
+      const color = score >= 75 ? '#2e7d32' : score >= 50 ? '#e65100' : '#c8392b';
+      scoreHtml = `<div class="score-section"><div class="score-label"><span>Score di coerenza</span><span style="color:${color};font-size:13px">${score}/100</span></div><div class="score-bar"><div class="score-fill" id="scoreFill" style="width:0%;background:${color}"></div></div></div>`;
+    }
+
+    reportCard.innerHTML = `<div class="report-body">${formatted}</div>${scoreHtml}`;
+    container.appendChild(reportCard);
+    document.getElementById('results').classList.add('visible');
+    if (score !== null) setTimeout(() => { const f = document.getElementById('scoreFill'); if(f) f.style.width = score+'%'; }, 300);
+  }
+
+  function resetApp() {
+    document.getElementById('results').classList.remove('visible');
+    document.getElementById('inputSection').style.display = 'block';
+  }
+</script>
+</body>
+</html>
